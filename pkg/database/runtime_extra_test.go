@@ -313,15 +313,18 @@ func TestBackupCleanup_RemovesExpiredAndCapsRemainder(t *testing.T) {
 	store := runtimeTestStore(t)
 	store.SetDataDir(filepath.Dir(store.Path()))
 
-	// 3 expired (90 days old) + 4 fresh; cap maxCount=3, days=30 → remove
-	// the 3 expired and trim fresh down to 3.
+	// 3 expired (91-93 days old) + 4 fresh (1-4 days old); cap maxCount=3,
+	// days=30 → remove the 3 expired and trim fresh down to 3.
+	now := time.Now()
 	for i := 1; i <= 3; i++ {
+		expiredDay := now.AddDate(0, 0, -(90 + i)).Format("2006-01-02")
 		writeBackupWithMtime(t, store.DataDir(),
-			fmt.Sprintf("backup_2025-01-0%d.json", i), 90)
+			fmt.Sprintf("backup_%s.json", expiredDay), 90+i)
 	}
 	for i := 1; i <= 4; i++ {
+		freshDay := now.AddDate(0, 0, -i).Format("2006-01-02")
 		writeBackupWithMtime(t, store.DataDir(),
-			fmt.Sprintf("backup_2026-05-0%d.json", i), 0)
+			fmt.Sprintf("backup_%s.json", freshDay), 0)
 	}
 
 	deleted, err := store.BackupCleanup(30, 3)
